@@ -1,0 +1,11 @@
+Liquid Glass JS — Armagan Amcalar (dashersw)
+Source: https://github.com/dashersw/liquid-glass-js
+Revision: 78cb6cc
+License: MIT (see LIQUID-GLASS-LICENSE.txt)
+
+liquid-glass-engine.js adapts Container's vertex shader, pill signed-distance
+function, capsule surface normal, exponential base/edge/rim refraction,
+corner boost, ripple, vertical tint, and anti-aliased mask from container.js.
+The adapter uses a small locally reconstructed viewport crop, a bounded
+nine-tap blur, three-dimensional-looking glass edge polish, and coalesced
+event-driven rendering rather than html2canvas or full-page snapshots.

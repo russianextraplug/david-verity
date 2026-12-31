@@ -1,0 +1,310 @@
+/* DAVID / VERITY — five studies in type, optics and portraiture. */
+@font-face{font-family:Manrope;src:url("./Manrope_400Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Manrope;src:url("./Manrope_700Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+:root{
+  color-scheme:light;
+  --paper:#ededed;--ink:#141414;--muted:#505050;--rule:#c6c6c6;
+  --face:"Manrope",Arial,"Liberation Sans",sans-serif;
+  --gutter:clamp(18px,4.6vw,84px);
+  --space:clamp(18px,3.5vw,52px);
+  --small:clamp(.78rem,.85vw,.92rem);
+  --body:clamp(1rem,1.2vw,1.2rem);
+  --header:62px;--footer:58px;--chapter-height:100svh;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  --top:calc(var(--header) + var(--safe-top));
+  --bottom:calc(var(--footer) + var(--safe-bottom));
+}
+@supports(height:100dvh){:root{--chapter-height:100dvh}}
+*,*::before,*::after{box-sizing:border-box}
+html{min-width:280px;background:var(--paper);-webkit-text-size-adjust:100%;scrollbar-color:#a0a0a0 var(--paper);scroll-padding-top:var(--top);scroll-padding-bottom:var(--bottom)}
+body{margin:0;color:var(--ink);background:var(--paper);font:400 var(--body)/1.55 var(--face);min-height:100svh;overflow-x:clip;-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:4px;scroll-margin-block:10px}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3,p,figure{margin:0}
+[hidden],dialog:not([open]){display:none!important}
+.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-160%);padding:10px 15px;background:var(--ink);color:var(--paper)}
+.skip-link:focus{transform:none}
+.control-icon{display:inline-block;flex:none;width:20px;height:20px}
+
+/* Deliberately quiet chrome; larger tap targets and current-location cue. */
+.site-header,.site-footer{position:fixed;z-index:20;left:0;right:0;display:flex;align-items:center;gap:clamp(12px,2.5vw,34px);padding-inline:var(--gutter);background:var(--paper);color:var(--ink)}
+.site-header{top:0;height:var(--top);padding-top:var(--safe-top);border-bottom:1px solid var(--rule);justify-content:center}
+.site-nav{display:flex;align-items:center;gap:clamp(14px,2.8vw,44px)}
+.site-nav [data-route]{display:inline-flex;position:relative;align-items:center;min-height:44px;color:var(--muted);white-space:nowrap;font-weight:700;font-size:.84rem;letter-spacing:.005em;text-underline-offset:5px}
+.site-nav [data-route]:hover,.site-nav [aria-current=page]{color:var(--ink)}
+.site-nav [aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;background:currentColor}
+.site-footer{bottom:0;height:var(--bottom);padding-bottom:var(--safe-bottom);border-top:1px solid var(--rule);font-size:.84rem;font-weight:700}
+.site-footer button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-inline:4px}
+.site-footer button:not(:disabled):hover,.lightbox button:hover{text-decoration:underline;text-underline-offset:5px}
+.site-footer [data-counter]{font-variant-numeric:tabular-nums;margin-left:auto;color:var(--muted);white-space:nowrap}
+.site-footer .footer-next{margin-left:auto}
+.progress-track{display:block;width:clamp(40px,12vw,175px);height:2px;background:var(--rule);overflow:hidden}
+.progress-fill{display:block;width:100%;height:100%;background:var(--ink);transform:scaleX(.2);transform-origin:left}
+
+/* The full-window scene permits normal scroll and clicks underneath. */
+.glass-stage,.hero-stage{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none;touch-action:pan-y;overflow:clip;isolation:isolate}
+#hero-canvas,#hero-canvas-2d,.hero-stage canvas{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none;touch-action:pan-y}
+.hero-fallback{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0;transition:opacity .4s}
+.hero-fallback::before,.hero-fallback::after{content:"";position:absolute;top:50%;left:50%;border-radius:50%;aspect-ratio:1;width:min(27vw,37vh);filter:drop-shadow(0 9px 16px rgba(40,40,40,.14));transform:translate(-50%,-50%);border:clamp(5px,1vw,17px) solid rgba(245,245,240,.72);border-top-color:#595854;border-right-color:#dbd9d2;box-shadow:inset 1px 1px 3px rgba(20,20,20,.4),inset -3px -3px 6px rgba(255,255,255,.9),3px 3px 0 #90918b;background:radial-gradient(ellipse at 28% 20%,#fff8 0,transparent 28%,#b1b3ad55 100%)}
+.hero-fallback::after{width:min(22vw,29vh);transform:translate(-50%,-50%) rotateY(30deg);border-width:clamp(4px,.65vw,10px);border-color:#f9fcf5bb #777973 #b4b6ad #ffffffd0}
+.glass-stage.webgl-ready .hero-fallback{opacity:0}
+body:has(#photo-dialog[open]) .glass-stage{visibility:hidden}
+main{position:relative}
+.view{position:relative;isolation:isolate;min-height:100svh;padding:calc(var(--top) + var(--space)) var(--gutter) calc(var(--bottom) + var(--space));scroll-margin-top:0;border-bottom:1px solid var(--rule)}
+.view[hidden]{display:block!important}
+/* Space and readable optical tracking, even after GSAP separates letters. */
+.hero-title,.editorial-title,.archive-title{font-family:var(--face);font-weight:700;line-height:.94;letter-spacing:-.036em;white-space:nowrap}
+.hero-title span[aria-hidden=true],.editorial-title span[aria-hidden=true],.archive-title span[aria-hidden=true]{font-weight:400}
+.hero-title .glyph,.editorial-title .glyph,.archive-title .glyph,.glyph,.char{display:inline-block;white-space:pre;font-style:normal}
+.editorial-title>span{white-space:nowrap}
+.hero-description,.editorial-description,.archive-description{font-size:var(--body);letter-spacing:-.012em;line-height:1.55;color:var(--muted);max-width:38ch;text-wrap:pretty}
+
+/* Opening wordmark: a singular gesture, rendered behind the optical sculpture. */
+#home{display:grid;grid-template-rows:minmax(0,1fr);align-items:center;background:var(--paper)}
+.hero-copy{display:grid;justify-items:center;align-content:center;gap:clamp(18px,4vh,40px);min-height:50svh;text-align:center}
+.hero-title{font-size:clamp(3rem,23.5vw,30rem);line-height:.87}
+.hero-description{max-width:40ch;text-align:center;font-size:clamp(.88rem,1.35vw,1.25rem)}
+@media(min-width:701px) and (min-height:700px){.hero-description{position:absolute;bottom:calc(var(--bottom) + 11svh);left:var(--gutter);right:var(--gutter);margin-inline:auto;text-align:center}}
+
+/* Portrait studies. Separate text from cut-outs at rest; assemble shards across
+   the open canvas without clipping or interfering with their GSAP transforms. */
+#gaze,#moment,#detail,#archive{min-height:var(--chapter-height);padding-bottom:calc(var(--bottom) - 1px)}
+.editorial{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(24px,4vw,62px);align-items:center;min-height:calc(var(--chapter-height) - var(--top) - var(--bottom) - var(--space))}
+.editorial-copy{min-width:0;position:relative;z-index:1}
+.editorial-title{font-size:clamp(3rem,9vw,12rem);text-transform:uppercase}
+.editorial-description{margin-top:clamp(18px,3vh,32px)}
+.editorial-image,.archive-grid figure{position:relative;min-width:0;isolation:isolate;align-self:end}
+.editorial-image button,.archive-grid button{display:block;position:relative;width:100%;background:transparent;cursor:zoom-in;overflow:visible}
+.editorial-image button{height:clamp(300px,min(72svh,calc(var(--chapter-height) - var(--top) - var(--bottom) - var(--space))),870px)}
+.portrait-source{display:block;position:relative;width:100%;height:100%;isolation:isolate;overflow:visible}
+.editorial-image img,.archive-grid img,.portrait-source img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:grayscale(1) contrast(.98);transition:none}
+.editorial-image .portrait-source,.archive-grid .portrait-source{opacity:.92}
+.portrait-fragments{pointer-events:none}
+.editorial-image button:focus-visible,.archive-grid button:focus-visible{outline-offset:-3px}
+#gaze .editorial-copy{align-self:center}
+#gaze .editorial-image{align-self:end}
+#moment{--muted:#dedede;--rule:#666;color:#f4f4f4;background:#343434}
+#moment .editorial{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+#moment .editorial-copy{grid-column:2;grid-row:1;text-align:right}
+#moment .editorial-description{margin-left:auto}
+#moment .editorial-image{grid-column:1;grid-row:1}
+#moment .editorial-image button{filter:drop-shadow(0 12px 18px rgba(0,0,0,.24))}
+#moment .editorial-title{font-size:clamp(3rem,10vw,13rem)}
+#detail .editorial{grid-template-columns:minmax(0,1.09fr) minmax(0,.91fr)}
+#detail .editorial-copy{align-self:center}
+#detail .editorial-title{font-size:clamp(2.6rem,6.8vw,9.3rem)}
+#detail .editorial-image{align-self:end}
+#gaze .editorial-image button,#detail .editorial-image button,.archive-grid button{filter:drop-shadow(0 8px 13px rgba(0,0,0,.085))}
+
+/* Contact sheet, no framed or repeated decorative boxes. */
+#archive{display:grid;grid-template-rows:auto auto 1fr;align-content:stretch;gap:clamp(18px,3vh,36px)}
+.archive-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:var(--space)}
+.archive-title{font-size:clamp(3.5rem,12.5vw,15rem);text-transform:uppercase}
+.archive-grid{display:grid;position:relative;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,70px);align-items:end;align-self:end}
+.archive-grid button{height:clamp(220px,41svh,555px)}
+.archive-grid figure:nth-child(2) button{height:clamp(250px,44svh,600px)}
+.archive-grid figure:nth-child(3) button{height:clamp(220px,40svh,540px)}
+.archive-finale{padding-top:clamp(16px,3vh,32px);border-top:1px solid var(--rule);font-weight:700;font-size:clamp(1.4rem,4vw,4.5rem);line-height:1.12;letter-spacing:-.035em;text-wrap:balance}
+
+/* Desktop contact-sheet photographs end on the chapter's actual baseline.
+   A bounded final row prevents a tall title from pushing that baseline below
+   the footer; on small screens everything remains naturally scrollable. */
+@media(min-width:701px) and (min-height:650px){
+  #archive{height:var(--chapter-height);grid-template-rows:auto auto minmax(0,1fr)}
+  #archive .archive-grid{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
+  #archive .archive-grid figure{height:100%;min-height:0;display:flex;align-items:flex-end}
+  #archive .archive-grid button{max-height:100%;flex:none}
+}
+
+/* Native dialog is above the fixed WebGL layer. */
+#photo-dialog{position:fixed;inset:0;width:min(1050px,94vw);max-height:96svh;margin:auto;padding:clamp(16px,2.5vw,32px);color:var(--ink);border:1px solid var(--rule);background:var(--paper);overflow:auto}
+#photo-dialog::backdrop{background:rgb(20 20 20 / .86)}
+#photo-dialog img{display:block;margin-inline:auto;width:auto;height:auto;max-height:70svh;object-fit:contain;opacity:1}
+#photo-dialog button{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:.88rem;font-weight:700}
+.lightbox-inner{display:grid;gap:6px}
+.lightbox-close{justify-self:end}
+#photo-dialog figcaption{padding-block:12px;color:var(--muted);font-size:var(--small)}
+.lightbox-controls{display:flex;justify-content:space-between;border-top:1px solid var(--rule)}
+@media(max-width:940px){
+  :root{--header:58px;--footer:54px}
+  .site-nav{gap:clamp(10px,1.8vw,22px)}
+  .site-nav [data-route]{font-size:.78rem}
+  .editorial{gap:24px}
+  .editorial-image button{height:clamp(280px,min(66svh,calc(var(--chapter-height) - var(--top) - var(--bottom) - var(--space))),680px)}
+  .archive-grid button,.archive-grid figure:nth-child(n) button{height:clamp(190px,33svh,430px)}
+}
+@media(max-width:700px){
+  :root{--header:56px;--footer:54px;--space:24px}
+  .site-header{justify-content:center;gap:0}
+  .site-nav{flex:0 1 auto;max-width:100%;justify-content:flex-start;justify-content:safe center;gap:10px;overflow-x:auto;scrollbar-width:none}
+  .site-nav::-webkit-scrollbar{display:none}
+  .site-nav [data-route]{min-height:44px;flex:none;font-size:.77rem;font-weight:700}
+  .site-footer{gap:10px}
+  .site-footer button{font-size:.8rem;padding:0;gap:5px}
+  .site-footer .control-icon{width:17px;height:17px}
+  .site-footer [data-counter]{font-size:.78rem}
+  .progress-track{width:clamp(25px,9vw,60px)}
+  .hero-title{font-size:23vw}
+  .hero-copy{min-height:52svh;gap:28px}
+  .hero-description{max-width:30ch}
+  .hero-fallback::before{width:45vw}.hero-fallback::after{width:38vw}
+  #gaze .editorial,#moment .editorial,#detail .editorial{grid-template-columns:1fr;grid-template-rows:auto 1fr;min-height:calc(var(--chapter-height) - var(--top) - var(--bottom) - var(--space));gap:clamp(20px,4vh,36px)}
+  #moment .editorial-copy{grid-column:1;grid-row:1;text-align:left}
+  #moment .editorial-image{grid-column:1;grid-row:2}
+  #moment .editorial-description{margin-left:0}
+  .editorial-title,#moment .editorial-title{font-size:clamp(2.9rem,17vw,6.4rem)}
+  #detail .editorial-title{font-size:clamp(2.45rem,12vw,4.25rem)}
+  .editorial-description{max-width:40ch;margin-top:14px}
+  .editorial-image button{height:clamp(285px,51svh,580px)}
+  .editorial-image,.archive-grid figure{width:calc(100% + 2 * var(--gutter) - 12px);margin-inline:calc(6px - var(--gutter))}
+  .archive-head{grid-template-columns:1fr;gap:18px}
+  .archive-title{font-size:clamp(3.1rem,17vw,6.2rem)}
+  .archive-grid{grid-template-columns:1fr;gap:34px}
+  .archive-grid button,.archive-grid figure:nth-child(n) button{height:clamp(260px,50svh,570px)}
+  #photo-dialog img{max-height:65svh}
+}
+@media(max-width:350px){
+  .site-nav{gap:8px}
+  .site-nav [data-route]{font-size:.75rem}
+  .site-footer{gap:8px}
+  .progress-track{width:25px}
+  #detail .editorial-title{font-size:11.8vw}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .portrait-source,.portrait-source img{animation:none}
+}
+
+/* V5 — the body remains a flat optical exhibition. Glass is reserved for
+   functional navigation: two thin translucent rails and a single moving lens. */
+.site-header,.site-footer{
+  background:rgba(237,237,237,.94);
+  border:0;
+  box-shadow:0 1px 0 rgba(20,20,20,.10);
+}
+.site-footer{box-shadow:0 -1px 0 rgba(20,20,20,.11)}
+.site-footer [data-counter]{color:#414141}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .site-header,.site-footer{
+    background:rgba(239,239,239,.78);
+    -webkit-backdrop-filter:blur(26px) saturate(.75);
+    backdrop-filter:blur(26px) saturate(.75);
+  }
+}
+.site-nav{
+  position:relative;
+  isolation:isolate;
+  align-items:center;
+  padding-inline:8px;
+}
+.site-nav [data-route]{
+  z-index:1;
+  color:#414141;
+  border-radius:100px;
+}
+.site-nav [aria-current=page]::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:4px -9px;
+  height:auto;
+  border-radius:100px;
+  background:rgba(249,249,249,.64);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.94),inset 0 -1px 2px rgba(35,35,35,.18),0 2px 6px rgba(0,0,0,.06);
+}
+#liquid-nav-lens{
+  position:absolute;
+  z-index:0;
+  left:0;
+  top:0;
+  width:0;
+  height:38px;
+  border-radius:100px;
+  overflow:hidden;
+  pointer-events:none;
+  background:rgba(250,250,250,.62);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.96),inset 0 -1px 3px rgba(30,30,30,.16),0 2px 8px rgba(0,0,0,.11);
+}
+#liquid-nav-canvas{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.site-nav.lens-ready [aria-current=page]::after{display:none}
+.site-nav [data-route]:focus-visible{outline-offset:0}
+@media(max-width:700px){
+  .site-nav{padding:2px 5px}
+  .site-nav [aria-current=page]::after{inset:5px -5px}
+  #liquid-nav-lens{height:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  .site-header,.site-footer{background:rgba(237,237,237,.96)}
+}
+@media(prefers-contrast:more){
+  .site-header,.site-footer{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
+  .site-nav [aria-current=page]::after,#liquid-nav-lens{box-shadow:inset 0 0 0 2px var(--ink)}
+}
+/* Canvas remains transparent during lazy start, context loss or no WebGL. */
+#liquid-nav-canvas{opacity:0}
+#liquid-nav-lens.liquid-webgl-ready #liquid-nav-canvas{opacity:1}
+
+/* V6 — a discreet liquid-metal printer's mark in the cover colophon.
+   The SVG and shader use the same footprint so initialization never reflows
+   the title or helper; a failed or lost graphics context leaves the mark. */
+#paper-logo{
+  --mark-width:clamp(156px,min(15vw,25svh),220px);
+  position:absolute;
+  right:var(--gutter);
+  bottom:calc(var(--bottom) + var(--space));
+  width:var(--mark-width);
+  aspect-ratio:4 / 3;
+  z-index:2;
+  pointer-events:none;
+  user-select:none;
+}
+#paper-logo .paper-logo-fallback,#paper-logo-canvas{
+  position:absolute;
+  display:block;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  object-fit:contain;
+}
+#paper-logo .paper-logo-fallback{opacity:1}
+#paper-logo-canvas{opacity:0}
+#paper-logo.paper-logo-ready .paper-logo-fallback{opacity:0}
+#paper-logo.paper-logo-ready #paper-logo-canvas{opacity:1}
+@media(min-width:701px) and (max-height:700px){
+  #paper-logo{--mark-width:clamp(96px,18svh,150px)}
+}
+@media(max-width:700px){
+  #paper-logo{--mark-width:clamp(76px,22vw,108px)}
+}
+@media(min-width:701px) and (max-height:430px){
+  #paper-logo{--mark-width:76px;bottom:calc(var(--bottom) + 8px)}
+}
+
+/* The visible default is a frame rendered by the actual Paper shader. */
+#paper-logo svg.paper-logo-fallback{display:none}
+#paper-logo .paper-logo-render{display:block;opacity:1}
+#paper-logo.paper-static-failed svg.paper-logo-fallback{display:block}
+#paper-logo.paper-static-failed .paper-logo-render,#paper-logo.paper-logo-ready .paper-logo-render{display:none}
+
+/* V7 — a traveling optical object and the portrait shard animation may leave
+   their natural boxes. Clip at the document/viewport edge only; do not turn
+   main or individual portrait figures into overflow containers. */
+html{overflow-x:clip;overflow-y:visible}
+.glass-stage,.glass-stage *{pointer-events:none}
+#photo-dialog{overscroll-behavior:contain}
+@supports not (overflow:clip){
+  html{overflow-x:hidden}
+  .glass-stage,.hero-stage{overflow:hidden}
+}
