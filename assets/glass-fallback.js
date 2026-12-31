@@ -15,14 +15,26 @@ export function mountGlassFallback(stage, originalCanvas) {
   let w=0,h=0,dpr=1,frame=0,last=0,phase=0,rx=.15,ry=-.22,tx=0,ty=0,dirty=true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const src=document.createElement('canvas'),sc=src.getContext('2d');
+  // Cache the static optic so stationary spark emission does not recompute its
+  // projected hull and refraction bands on every animation frame.
+  const opticCache=document.createElement('canvas'),oc=opticCache.getContext('2d');
+  let cacheValid=false,nextAmbient=0,emitted=0,lastDiagnostic=0,pendingPointer=0;
+  stage.dataset.sparkAmbientTotal='0';stage.dataset.sparkActive='0';
   const tau=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
   const smooth=x=>x*x*(3-2*x), power=(a,n)=>Math.sign(a)*Math.pow(Math.abs(a),n);
   const particles=[];
   let stageBox, lastText=0, lastSpark=0, motionUntil=0;
+  function emit(count,ambient,cx,cy,R){
+    for(let i=0;i<count&&particles.length<58;i++){
+      const duration=.36+Math.random()*.51;
+      particles.push({a:Math.random()*tau,v:44+Math.random()*88,life:1,duration,r:1+Math.random()*2.1,cx,cy,R,ambient});
+      if(ambient)emitted++;
+    }
+  }
   const capsuleState=()=>window.DAVID_CAPSULE_MOTION;
   function wake(duration=0){
     motionUntil=Math.max(motionUntil,performance.now()+duration);
-    if(document.hidden||document.querySelector('#photo-dialog[open]')){if(frame)cancelAnimationFrame(frame);frame=0;last=0;return;}
+    if(document.hidden||document.querySelector('#photo-dialog[open]')){if(frame)cancelAnimationFrame(frame);frame=0;last=0;nextAmbient=0;particles.length=0;pendingPointer=0;stage.dataset.sparkActive='0';return;}
     if(!frame)frame=requestAnimationFrame(paint);
   }
   const shapes=[
@@ -54,6 +66,7 @@ export function mountGlassFallback(stage, originalCanvas) {
     w=Math.max(1,box.width);h=Math.max(1,box.height);stageBox=box;
     dpr=Math.min(devicePixelRatio||1,1.8,Math.sqrt(1800000/(w*h)));
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    opticCache.width=canvas.width;opticCache.height=canvas.height;cacheValid=false;
     src.width=Math.round(w);src.height=Math.round(h);
     dirty=true;wake();
   }
@@ -123,7 +136,7 @@ export function mountGlassFallback(stage, originalCanvas) {
     ty=clamp((e.clientX-innerWidth/2)/innerWidth,-.6,.6);
     const now=performance.now();
     if(now-lastSpark>36&&particles.length<58){
-      const a=Math.random()*tau;particles.push({a,v:25+Math.random()*90,life:1,r:1+Math.random()*2});lastSpark=now;
+      pendingPointer=Math.min(8,pendingPointer+2);lastSpark=now;
     }
     wake(400);
   },{passive:true});
@@ -134,7 +147,7 @@ export function mountGlassFallback(stage, originalCanvas) {
   }
   function paint(now){
     frame=0;
-    if(document.hidden||document.querySelector('#photo-dialog[open]')){last=0;return;}
+    if(document.hidden||document.querySelector('#photo-dialog[open]')){last=0;nextAmbient=0;particles.length=0;pendingPointer=0;stage.dataset.sparkActive='0';return;}
     const dt=Math.min(.055,(now-(last||now))/1000);last=now;
     const wanted=clamp(Number(window.DAVID_MOTION?.indexFloat??0)||0,0,4);
     const ease=reduced.matches?1:1-Math.exp(-dt*8);
@@ -158,6 +171,10 @@ export function mountGlassFallback(stage, originalCanvas) {
     const scanR=Math.min(w*.082,h*.12,112),orbitR=Math.min(w*.083,h*.10,100),burstR=Math.min(w*.105,h*.145,146);
     const R=baseR*(1-optical)+scanR*pill+orbitR*orbit+burstR*burstMode;
     const roll=baseRoll+diff*optical;
+    if(!reduced.matches){
+      if(now>=nextAmbient){emit(w<650?3:4,true,cx,cy,R);nextAmbient=now+125+Math.random()*40;}
+      if(pendingPointer){emit(pendingPointer,false,cx,cy,R);pendingPointer=0;}
+    }
     const quiet=mix(phase<1?mix(1,.61,smooth(phase)):.61,.86,optical);
     const xp=Math.cos(rx),xs=Math.sin(rx),yp=Math.cos(ry),ys=Math.sin(ry),zp=Math.cos(roll),zs=Math.sin(roll);
     function proj(x,y,z){
@@ -165,8 +182,15 @@ export function mountGlassFallback(stage, originalCanvas) {
       const k=1/(1-d*.15);
       return [cx+(a*zp-c*zs)*R*k,cy+(a*zs+c*zp)*R*k];
     }
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    updateText(now,{cx,cy,R,mix:optical});
+    const moving=Math.abs(phase-wanted)+Math.abs(rx-(reduced.matches?.12:tx*.9+.15))+Math.abs(ry-(reduced.matches?-.18:ty*1.5-.23))>.001;
+    const settled=!moving&&!dirty&&now>=motionUntil&&!pass?.active;
+    if(cacheValid&&settled){
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(opticCache,0,0);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }else{
+      cacheValid=false;
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      updateText(now,{cx,cy,R,mix:optical});
     const baseScatter=smooth(clamp(phase-3,0,1));
     const scatter=clamp(baseScatter*(1-optical)+burst*burstMode,0,1);
     if(scatter<.98){
@@ -248,18 +272,26 @@ export function mountGlassFallback(stage, originalCanvas) {
         ctx.strokeStyle='rgba(119,136,139,.75)';ctx.lineWidth=.7;ctx.stroke(p);ctx.restore();
       }ctx.restore();
     }
+      if(settled&&oc){oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,opticCache.width,opticCache.height);oc.drawImage(canvas,0,0);cacheValid=true;}
+    }
     if(!reduced.matches){
-      for(let j=particles.length-1;j>=0;j--){const p=particles[j];p.life-=dt*1.15;if(p.life<=0){particles.splice(j,1);continue;}
-        const r=R*.84+(1-p.life)*p.v;
-        const x=cx+Math.cos(p.a)*r,y=cy+Math.sin(p.a)*r;
-        ctx.globalAlpha=p.life*.9;ctx.strokeStyle=j%7===0?'#859cba':'#9b8168';ctx.lineWidth=.8;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(p.a)*p.r*2,y+Math.sin(p.a)*p.r*2);ctx.stroke();
+      for(let j=particles.length-1;j>=0;j--){const p=particles[j];p.life-=dt/p.duration;if(p.life<=0){particles.splice(j,1);continue;}
+        const r=p.R*.92+(1-p.life)*p.v;
+        const x=p.cx+Math.cos(p.a)*r,y=p.cy+Math.sin(p.a)*r;
+        ctx.globalAlpha=Math.sqrt(p.life)*.95;ctx.strokeStyle=j%7===0?'#6b859f':'#98704c';ctx.lineWidth=1.15;ctx.lineCap='round';
+        const endX=x+Math.cos(p.a)*p.r*2.3,endY=y+Math.sin(p.a)*p.r*2.3;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(endX,endY);ctx.stroke();
+        ctx.globalAlpha=p.life*.9;ctx.fillStyle='#fff4d9';ctx.beginPath();ctx.arc(endX,endY,.95,0,tau);ctx.fill();
       }ctx.globalAlpha=1;
     }
-    const moving=Math.abs(phase-wanted)+Math.abs(rx-(reduced.matches?.12:tx*.9+.15))+Math.abs(ry-(reduced.matches?-.18:ty*1.5-.23))>.001;
-    if((!reduced.matches&&(moving||particles.length>0||now<motionUntil))||dirty)frame=requestAnimationFrame(paint);else last=0;
+    if(now-lastDiagnostic>120){
+      lastDiagnostic=now;const total=String(emitted),active=String(particles.length);
+      if(stage.dataset.sparkAmbientTotal!==total)stage.dataset.sparkAmbientTotal=total;
+      if(stage.dataset.sparkActive!==active)stage.dataset.sparkActive=active;
+    }
+    if(!reduced.matches||dirty)frame=requestAnimationFrame(paint);else last=0;
   }
   document.addEventListener('visibilitychange',()=>{dirty=true;wake(300);});
-  reduced.addEventListener('change',()=>{particles.length=0;dirty=true;wake();});
+  reduced.addEventListener('change',()=>{particles.length=0;nextAmbient=0;pendingPointer=0;stage.dataset.sparkActive='0';dirty=true;wake();});
   wake(350);
 }
